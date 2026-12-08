@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dn_device_preview — DartNative Go preview</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: Canvas;
+      color: CanvasText;
+    }
+    main { width: min(680px, calc(100vw - 48px)); }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      opacity: .55;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(32px, 6vw, 56px); line-height: .95; margin: 0 0 12px; letter-spacing: -.04em; }
+    p { line-height: 1.55; opacity: .72; margin: 0 0 28px; }
+    .panel { border: 1px solid color-mix(in srgb, CanvasText 18%, transparent); padding: 20px; }
+    .url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      padding: 12px;
+      margin-bottom: 16px;
+      border: 1px dashed color-mix(in srgb, CanvasText 25%, transparent);
+      opacity: .8;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    a.button, button {
+      appearance: none;
+      border: 1px solid CanvasText;
+      background: CanvasText;
+      color: Canvas;
+      font: inherit;
+      font-size: 14px;
+      padding: 10px 16px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button.secondary, a.secondary { background: transparent; color: CanvasText; }
+    footer { margin-top: 22px; font-size: 12px; opacity: .5; }
+  </style>
+</head>
+<body data-app-name="dn_device_preview">
+  <main>
+    <div class="tag">DartNative Go · static preview</div>
+    <h1>dn_device_preview</h1>
+    <p>
+      This bundle is ready to serve to the DartNative Go app. Open the link
+      below on a device with DartNative Go installed, or copy the address and
+      paste it into the app.
+    </p>
+    <div class="panel">
+      <div class="url" id="url">Resolving this preview’s address…</div>
+      <div class="row">
+        <a class="button" id="open-link" href="#">Open in DartNative Go</a>
+        <button class="secondary" id="copy-link" type="button">Copy link</button>
+        <a class="secondary button" href="manifest.json">Manifest</a>
+      </div>
+    </div>
+    <footer>Built 2026-12-08T15:38:24.395940Z · v1.0.0+1</footer>
+  </main>
+  <script>
+    (() => {
+      const cleanPath = location.pathname.replace(/index\.html$/, '').replace(/\/$/, '');
+      const base = location.origin + cleanPath;
+      const deepLink = 'dartnativego://open?url=' + encodeURIComponent(base);
+      const link = document.getElementById('open-link');
+      const url = document.getElementById('url');
+      const copy = document.getElementById('copy-link');
+      link.href = deepLink;
+      url.textContent = base;
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(deepLink);
+          copy.textContent = 'Copied';
+          setTimeout(() => { copy.textContent = 'Copy link'; }, 1600);
+        } catch (_) {
+          url.textContent = deepLink;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

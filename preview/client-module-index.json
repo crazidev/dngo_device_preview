@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "fingerprint": "be891f15c9109dd",
+  "modules": [
+    "package:dn_device_preview/dartnative_plugin_registrant.dart",
+    "package:dn_device_preview/demo_app/preview_demo_app.dart",
+    "package:dn_device_preview/demo_app/web_preview_surface.dart",
+    "package:dn_device_preview/device_preview/device_frame.dart",
+    "package:dn_device_preview/device_preview/device_preview_scope.dart",
+    "package:dn_device_preview/device_preview/device_preview_state.dart",
+    "package:dn_device_preview/device_preview/device_spec.dart",
+    "package:dn_device_preview/device_preview/gboard_ios_keyboard.dart",
+    "package:dn_device_preview/device_preview/native_keyboard_emulator.dart",
+    "package:dn_device_preview/devtools/device_picker_sheet.dart",
+    "package:dn_device_preview/devtools/devtools_shell.dart",
+    "package:dn_device_preview/devtools/inspector_controls.dart",
+    "package:dn_device_preview/devtools/studio_theme.dart",
+    "package:dn_device_preview/devtools/url_launcher_home.dart",
+    "package:dn_device_preview/main.dart"
+  ]
+}
