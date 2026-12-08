@@ -1,0 +1,22 @@
+name: dn_device_preview
+description: iOS-first responsive UI inspection & device preview devtool for DartNative (ported from device_preview), with native keyboard emulation and DartNative Go support.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+# Run `dn pub get` (DartNative CLI) or `dngo start` (DartNative Go).
+dependencies:
+  dartnative: ^1.0.0
+  dartnative_ios: ^1.0.0
+  dartnative_android: ^1.0.0
+  dartnative_webview: ^1.0.0
+  native_bottomsheet:
+    path: ../dartnative_bottomsheet
+
+dev_dependencies:
+  lints: ^6.0.0
+
+dartnative:
+  uses-material-design: false

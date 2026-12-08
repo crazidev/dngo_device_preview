@@ -1,0 +1,8 @@
+# Dart / DartNative build & tool artifacts
+.dart_tool/
+.packages
+build/
+pubspec.lock
+*.iml
+.idea/
+.DS_Store
