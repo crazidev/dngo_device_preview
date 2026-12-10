@@ -14,7 +14,7 @@
     "package:dn_device_preview/main.dart": "-7916dd31bc595007",
     "package:dn_device_preview/dartnative_plugin_registrant.dart": "6abcfac201ce0b64",
     "package:dn_device_preview/device_preview/device_preview_state.dart": "-1d56f26b4e37cac4",
-    "package:dn_device_preview/device_preview/device_spec.dart": "-7b648d68804b9fb5",
+    "package:dn_device_preview/device_preview/device_spec.dart": "-6a4d9865a39b4192",
     "package:dn_device_preview/devtools/url_launcher_home.dart": "1e2d9d1e8e139a29",
     "package:dn_device_preview/demo_app/web_preview_surface.dart": "7965e10981cce8f4",
     "package:dn_device_preview/device_preview/device_preview_scope.dart": "6763c756772b6359",
@@ -162,10 +162,10 @@
   "serverComponents": {},
   "build": {
     "generatedBy": "dngo build preview",
-    "builtAt": "2026-12-10T17:00:06.180494Z",
+    "builtAt": "2026-12-10T17:01:23.827842Z",
     "dngoVersion": "0.1.0",
     "entryPoint": "package:dn_device_preview/main.dart",
     "moduleCount": 15,
-    "byteSize": 314693
+    "byteSize": 314637
   }
 }

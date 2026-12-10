@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fingerprint": "-62cca761d3570484",
+  "fingerprint": "-3489aec82283cd28",
   "modules": [
     "package:dn_device_preview/dartnative_plugin_registrant.dart",
     "package:dn_device_preview/demo_app/preview_demo_app.dart",
