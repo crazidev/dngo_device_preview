@@ -415,10 +415,6 @@ class _PreviewDisplayStage extends StatelessWidget {
           panEnabled: true,
           scaleEnabled: true,
           constrained: canvasZoom <= 1.0,
-          boundaryMargin: const EdgeInsets.symmetric(
-            horizontal: 160,
-            vertical: 200,
-          ),
           child: scaledContent,
         );
       },
