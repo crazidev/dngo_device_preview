@@ -182,7 +182,7 @@ class _DevicePreviewStudioScreenState extends State<DevicePreviewStudioScreen> {
                       ),
                     ),
                     Text(
-                      '${size.width.round()}×${size.height.round()} · @${device.pixelRatio.toStringAsFixed(0)}x · ${bp.label}',
+                      '${size.width.round()}×${size.height.round()} · @${device.pixelRatio.toStringAsFixed(0)}x · ${bp.name}',
                       style: TextStyle(
                         color: bp.color,
                         fontSize: 11,
