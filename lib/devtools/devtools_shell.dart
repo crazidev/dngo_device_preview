@@ -354,13 +354,33 @@ class _PreviewDisplayStage extends StatelessWidget {
 
     // Pinch-to-zoom & pan canvas (native UIScrollView / InteractiveViewer)
     // combined with programmatic zoom controls (50%–300%).
-    final zoomableCanvas = InteractiveViewer(
-      key: ValueKey('canvas-iv-$zoomResetNonce'),
-      minScale: 0.5,
-      maxScale: 4.0,
-      panEnabled: true,
-      scaleEnabled: true,
-      child: Transform.scale(scale: canvasZoom, child: stageChild),
+    final zoomableCanvas = LayoutBuilder(
+      builder: (ctx, constraints) {
+        final scaledContent = canvasZoom > 1.0
+            ? SizedBox(
+                width: constraints.maxWidth * canvasZoom,
+                height: constraints.maxHeight * canvasZoom,
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    height: constraints.maxHeight,
+                    child: stageChild,
+                  ),
+                ),
+              )
+            : Transform.scale(scale: canvasZoom, child: stageChild);
+
+        return InteractiveViewer(
+          key: ValueKey('canvas-iv-$zoomResetNonce'),
+          minScale: 0.5,
+          maxScale: 4.0,
+          panEnabled: true,
+          scaleEnabled: true,
+          constrained: canvasZoom <= 1.0,
+          child: scaledContent,
+        );
+      },
     );
 
     return Container(
