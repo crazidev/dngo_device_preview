@@ -48,12 +48,13 @@ class _DevicePreviewStudioScreenState extends State<DevicePreviewStudioScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(_presentDevToolSheet);
   }
 
   void _presentDevToolSheet() {
     if (!mounted || _sheetPresented) return;
-    _sheetPresented = true;
+    setState(() {
+      _sheetPresented = true;
+    });
     final palette = widget.controller.studioDarkMode.value
         ? StudioPalette.dark
         : StudioPalette.light;
@@ -65,7 +66,7 @@ class _DevicePreviewStudioScreenState extends State<DevicePreviewStudioScreen> {
       showGrabber: true,
       cornerRadius: 24,
       backgroundColor: palette.panelBg,
-      isDismissable: false,
+      isDismissable: true,
       scrollExpandsSheet: true,
       platformConfig: const DNSheetPlatformConfig(
         ios: DNSheetIOSConfig(
@@ -74,16 +75,19 @@ class _DevicePreviewStudioScreenState extends State<DevicePreviewStudioScreen> {
         ),
         android: DNSheetAndroidConfig(
           scrimOpacity: 0.0,
-          shouldDismissOnBackPress: false,
-          shouldDismissOnClickOutside: false,
+          shouldDismissOnBackPress: true,
+          shouldDismissOnClickOutside: true,
         ),
       ),
       onDetentChanged: (detent) {
         widget.controller.sheetDetent.value = _mapDetent(detent);
       },
       onDismissed: () {
-        _sheetPresented = false;
-        _sheetController = null;
+        if (!mounted) return;
+        setState(() {
+          _sheetPresented = false;
+          _sheetController = null;
+        });
       },
       builder: (sheetCtx, sheetCtrl) => _DevToolSheetHost(
         controller: widget.controller,
@@ -210,10 +214,17 @@ class _DevicePreviewStudioScreenState extends State<DevicePreviewStudioScreen> {
           BarButtonItem(
             fontIcon: CupertinoIcons.slider_horizontal_3,
             onPressed: () {
-              final next = detent == DevToolDetent.small
-                  ? DevToolDetent.medium
-                  : DevToolDetent.small;
-              _snapToDetent(next);
+              if (!_sheetPresented ||
+                  _sheetController == null ||
+                  !_sheetController!.isVisible) {
+                widget.controller.sheetDetent.value = DevToolDetent.medium;
+                _presentDevToolSheet();
+              } else {
+                final next = detent == DevToolDetent.small
+                    ? DevToolDetent.medium
+                    : DevToolDetent.small;
+                _snapToDetent(next);
+              }
             },
           ),
         ],
@@ -221,13 +232,15 @@ class _DevicePreviewStudioScreenState extends State<DevicePreviewStudioScreen> {
       body: LayoutBuilder(
         builder: (ctx, constraints) {
           // Reserve only the active native bottom sheet's height so that when
-          // the DevTool is collapsed (Small detent), the canvas expands to
-          // fill the entire remaining height!
-          final double sheetReservedBottom = switch (detent) {
-            DevToolDetent.small => 108.0,
-            DevToolDetent.medium => constraints.maxHeight * 0.47,
-            DevToolDetent.large => 108.0,
-          };
+          // the DevTool is hidden or collapsed, the canvas expands to fill
+          // the remaining height.
+          final double sheetReservedBottom = !_sheetPresented
+              ? 0.0
+              : switch (detent) {
+                  DevToolDetent.small => 108.0,
+                  DevToolDetent.medium => constraints.maxHeight * 0.47,
+                  DevToolDetent.large => 108.0,
+                };
 
           // Using Column + Expanded gives _PreviewDisplayStage an exact
           // definite height in Yoga so the device viewport & zoom pill render
