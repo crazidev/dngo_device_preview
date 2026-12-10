@@ -21,14 +21,6 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
   late final TextEditingController _urlController;
   final FocusNode _urlFocus = FocusNode();
 
-  static const _quickSites = [
-    ('apple.com', 'https://apple.com'),
-    ('dartnative.com', 'https://dartnative.com'),
-    ('github.com', 'https://github.com'),
-    ('tailwindcss.com', 'https://tailwindcss.com'),
-    ('wikipedia.org', 'https://en.m.wikipedia.org'),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -49,7 +41,7 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
     if (trimmed.isEmpty) return;
     FocusScope.of(context).unfocus();
     widget.controller.loadWebUrl(trimmed);
-    // Keep on-screen emulated keyboard optional (off until user toggles it).
+    _urlController.text = widget.controller.webUrl.value;
     widget.controller.keyboardVisible.value = false;
     Navigator.push(
       context,
@@ -63,10 +55,17 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
     );
   }
 
+  String _formatHost(String url) {
+    return url
+        .replaceFirst(RegExp(r'^https?://'), '')
+        .replaceFirst(RegExp(r'/$'), '');
+  }
+
   @override
   Widget build(BuildContext context) {
     final studioDark = widget.controller.studioDarkMode.watch(context);
     final selectedDevice = widget.controller.selectedDevice.watch(context);
+    final recentUrls = widget.controller.recentUrls.watch(context);
     final palette = studioDark ? StudioPalette.dark : StudioPalette.light;
 
     return Scaffold(
@@ -95,46 +94,55 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
         children: [
-          // Header
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: palette.accent,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: const Center(
-              child: Icon(
-                CupertinoIcons.globe,
-                size: 28,
-                color: Color(0xFFFFFFFF),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: palette.accent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Center(
+                  child: Icon(
+                    CupertinoIcons.globe,
+                    size: 22,
+                    color: Color(0xFFFFFFFF),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Preview a website',
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Enter or paste any URL to inspect',
+                      style: TextStyle(
+                        color: palette.textSecondary,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Inspect any website',
-            style: TextStyle(
-              color: palette.textPrimary,
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.6,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Enter a URL to preview across iOS, Android, and desktop viewports with canvas zoom and optional iOS 26/27 keyboard emulation.',
-            style: TextStyle(
-              color: palette.textSecondary,
-              fontSize: 15,
-              height: 1.38,
-            ),
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
-          // Real native TextField (uses phone's native keyboard)
+          // URL input card
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -145,16 +153,6 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'WEBSITE URL',
-                  style: TextStyle(
-                    color: palette.textTertiary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.7,
-                  ),
-                ),
-                const SizedBox(height: 8),
                 TextField(
                   controller: _urlController,
                   focusNode: _urlFocus,
@@ -175,6 +173,14 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
                       horizontal: 14,
                       vertical: 12,
                     ),
+                    suffixIcon: GestureDetector(
+                      onTap: () => _urlController.clear(),
+                      child: Icon(
+                        CupertinoIcons.xmark_circle_fill,
+                        size: 18,
+                        color: palette.textTertiary,
+                      ),
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(color: palette.hairline, width: 0.8),
@@ -193,7 +199,7 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
                 GestureDetector(
                   onTap: () => _openUrl(_urlController.text),
                   child: Container(
-                    height: 48,
+                    height: 46,
                     decoration: BoxDecoration(
                       color: palette.accent,
                       borderRadius: BorderRadius.circular(12),
@@ -206,14 +212,14 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
                             'Open Preview',
                             style: TextStyle(
                               color: Color(0xFFFFFFFF),
-                              fontSize: 16,
+                              fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           SizedBox(width: 6),
                           Icon(
                             CupertinoIcons.arrow_right,
-                            size: 16,
+                            size: 15,
                             color: Color(0xFFFFFFFF),
                           ),
                         ],
@@ -227,7 +233,7 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
 
           const SizedBox(height: 20),
           Text(
-            'START WITH DEVICE',
+            'DEVICE',
             style: TextStyle(
               color: palette.textTertiary,
               fontSize: 11,
@@ -275,68 +281,107 @@ class _UrlLauncherHomeState extends State<UrlLauncherHome> {
             ],
           ),
 
-          const SizedBox(height: 22),
-          Text(
-            'QUICK LINKS',
-            style: TextStyle(
-              color: palette.textTertiary,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.7,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: palette.cardBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: palette.hairline, width: 0.8),
-            ),
-            child: Column(
+          if (recentUrls.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                for (var i = 0; i < _quickSites.length; i++) ...[
-                  if (i > 0) Divider(height: 1, color: palette.hairline),
-                  GestureDetector(
-                    onTap: () {
-                      _urlController.text = _quickSites[i].$2;
-                      _openUrl(_quickSites[i].$2);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 13,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            CupertinoIcons.link,
-                            size: 16,
-                            color: palette.accent,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              _quickSites[i].$1,
-                              style: TextStyle(
-                                color: palette.textPrimary,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            CupertinoIcons.chevron_right,
-                            size: 15,
-                            color: palette.textTertiary,
-                          ),
-                        ],
-                      ),
+                Text(
+                  'RECENT',
+                  style: TextStyle(
+                    color: palette.textTertiary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: widget.controller.clearRecentUrls,
+                  child: Text(
+                    'Clear all',
+                    style: TextStyle(
+                      color: palette.accent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
+                ),
               ],
             ),
-          ),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: palette.cardBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.hairline, width: 0.8),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < recentUrls.length; i++) ...[
+                    if (i > 0) Container(height: 0.5, color: palette.hairline),
+                    GestureDetector(
+                      onTap: () => _openUrl(recentUrls[i]),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              CupertinoIcons.clock_fill,
+                              size: 16,
+                              color: palette.textTertiary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _formatHost(recentUrls[i]),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: palette.textPrimary,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    recentUrls[i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: palette.textTertiary,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              onTap: () => widget.controller
+                                  .removeRecentUrl(recentUrls[i]),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(
+                                  CupertinoIcons.xmark,
+                                  size: 14,
+                                  color: palette.textTertiary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

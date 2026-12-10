@@ -13,9 +13,9 @@
   "astModuleFingerprints": {
     "package:dn_device_preview/main.dart": "-7916dd31bc595007",
     "package:dn_device_preview/dartnative_plugin_registrant.dart": "6abcfac201ce0b64",
-    "package:dn_device_preview/device_preview/device_preview_state.dart": "-4d93fd5cc883b49b",
+    "package:dn_device_preview/device_preview/device_preview_state.dart": "-1d56f26b4e37cac4",
     "package:dn_device_preview/device_preview/device_spec.dart": "10baad69605647ac",
-    "package:dn_device_preview/devtools/url_launcher_home.dart": "-7f1c051aee4c780e",
+    "package:dn_device_preview/devtools/url_launcher_home.dart": "1e2d9d1e8e139a29",
     "package:dn_device_preview/demo_app/web_preview_surface.dart": "7965e10981cce8f4",
     "package:dn_device_preview/device_preview/device_preview_scope.dart": "6763c756772b6359",
     "package:dn_device_preview/devtools/devtools_shell.dart": "-762035ac572e9a80",
@@ -71,7 +71,6 @@
         "hand_draw_fill",
         "headphones",
         "keyboard",
-        "link",
         "mic_fill",
         "minus",
         "moon_fill",
@@ -88,12 +87,14 @@
         "textformat_size",
         "viewfinder",
         "wifi",
-        "xmark"
+        "xmark",
+        "xmark_circle_fill"
       ],
       "codePoints": [
         61713,
         62167,
         62310,
+        62318,
         62342,
         62419,
         62463,
@@ -113,7 +114,6 @@
         63148,
         63163,
         63185,
-        63205,
         63247,
         63257,
         63338,
@@ -145,7 +145,7 @@
       "codePoints": []
     }
   ],
-  "iconFontsHash": "d334438dad3634ea",
+  "iconFontsHash": "20640275f2ec36b7",
   "fonts": [],
   "profile": false,
   "supportedPlugins": {
@@ -162,10 +162,10 @@
   "serverComponents": {},
   "build": {
     "generatedBy": "dngo build preview",
-    "builtAt": "2026-12-10T16:54:48.225768Z",
+    "builtAt": "2026-12-10T16:55:40.942413Z",
     "dngoVersion": "0.1.0",
     "entryPoint": "package:dn_device_preview/main.dart",
     "moduleCount": 15,
-    "byteSize": 311390
+    "byteSize": 313583
   }
 }

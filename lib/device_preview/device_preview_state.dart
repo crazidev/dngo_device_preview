@@ -125,6 +125,7 @@ class DevicePreviewController {
   final webProgress = signal<int>(100);
   final webCommand = signal<String>('');
   final webCommandNonce = signal<int>(0);
+  final recentUrls = signal<List<String>>([]);
 
   // Freeform custom viewport dimensions
   final freeformWidth = signal<double>(390.0);
@@ -368,9 +369,21 @@ class DevicePreviewController {
         ? trimmed
         : 'https://$trimmed';
     webUrl.value = normalized;
+    recentUrls.value = [
+      normalized,
+      ...recentUrls.value.where((u) => u != normalized),
+    ].take(12).toList();
     activeDemo.value = DemoScreenId.web;
     webCommand.value = 'load';
     webCommandNonce.value++;
+  }
+
+  void removeRecentUrl(String url) {
+    recentUrls.value = recentUrls.value.where((u) => u != url).toList();
+  }
+
+  void clearRecentUrls() {
+    recentUrls.value = [];
   }
 
   void sendWebCommand(String command) {
