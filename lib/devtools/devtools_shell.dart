@@ -44,6 +44,7 @@ class _DevicePreviewStudioScreenState extends State<DevicePreviewStudioScreen> {
 
   DNSheetController? _sheetController;
   bool _sheetPresented = false;
+  bool _toolbarExpanded = false;
 
   @override
   void initState() {
@@ -163,69 +164,105 @@ class _DevicePreviewStudioScreenState extends State<DevicePreviewStudioScreen> {
         backgroundColor: palette.panelBg.withValues(alpha: 0.86),
         brightness: palette.brightness,
         centerTitle: false,
-        title: GestureDetector(
-          onTap: () => _openDeviceCatalog(palette),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                device.shortName,
-                style: TextStyle(
-                  color: palette.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
+        title: _toolbarExpanded
+            ? const SizedBox.shrink()
+            : GestureDetector(
+                onTap: () => _openDeviceCatalog(palette),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      device.shortName,
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    Text(
+                      '${size.width.round()}×${size.height.round()} · @${device.pixelRatio.toStringAsFixed(0)}x · ${bp.label}',
+                      style: TextStyle(
+                        color: bp.color,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: bp.color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '${size.width.round()}×${size.height.round()}',
-                  style: TextStyle(
-                    color: bp.color,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
         actions: [
-          BarButtonItem(
-            fontIcon: CupertinoIcons.keyboard,
-            onPressed: () => controller.toggleKeyboard(),
-          ),
-          BarButtonItem(
-            fontIcon: CupertinoIcons.rotate_right,
-            onPressed: controller.toggleOrientation,
-          ),
-          BarButtonItem(
-            fontIcon: simBrightness == Brightness.dark
-                ? CupertinoIcons.sun_max_fill
-                : CupertinoIcons.moon_fill,
-            onPressed: controller.toggleBrightness,
-          ),
-          BarButtonItem(
-            fontIcon: CupertinoIcons.slider_horizontal_3,
-            onPressed: () {
-              if (!_sheetPresented ||
-                  _sheetController == null ||
-                  !_sheetController!.isVisible) {
-                widget.controller.sheetDetent.value = DevToolDetent.medium;
-                _presentDevToolSheet();
-              } else {
-                final next = detent == DevToolDetent.small
-                    ? DevToolDetent.medium
-                    : DevToolDetent.small;
-                _snapToDetent(next);
-              }
-            },
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: GlassEffectContainer(
+              borderRadius: BorderRadius.circular(20),
+              interactive: true,
+              style: GlassStyle.clear,
+              brightness: palette.brightness,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeInOut,
+                width: _toolbarExpanded ? 236.0 : 40.0,
+                height: 40.0,
+                child: _toolbarExpanded
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _ToolbarIconSlot(
+                            icon: CupertinoIcons.keyboard,
+                            color: palette.textPrimary,
+                            onTap: () => controller.toggleKeyboard(),
+                          ),
+                          _ToolbarIconSlot(
+                            icon: CupertinoIcons.rotate_right,
+                            color: palette.textPrimary,
+                            onTap: controller.toggleOrientation,
+                          ),
+                          _ToolbarIconSlot(
+                            icon: simBrightness == Brightness.dark
+                                ? CupertinoIcons.sun_max_fill
+                                : CupertinoIcons.moon_fill,
+                            color: palette.textPrimary,
+                            onTap: controller.toggleBrightness,
+                          ),
+                          _ToolbarIconSlot(
+                            icon: CupertinoIcons.slider_horizontal_3,
+                            color: palette.accent,
+                            onTap: () {
+                              if (!_sheetPresented ||
+                                  _sheetController == null ||
+                                  !_sheetController!.isVisible) {
+                                widget.controller.sheetDetent.value =
+                                    DevToolDetent.medium;
+                                _presentDevToolSheet();
+                              } else {
+                                final next = detent == DevToolDetent.small
+                                    ? DevToolDetent.medium
+                                    : DevToolDetent.small;
+                                _snapToDetent(next);
+                              }
+                            },
+                          ),
+                          Container(
+                            width: 1,
+                            height: 18,
+                            color: palette.hairline,
+                          ),
+                          _ToolbarIconSlot(
+                            icon: CupertinoIcons.xmark,
+                            color: palette.textSecondary,
+                            onTap: () => setState(() => _toolbarExpanded = false),
+                          ),
+                        ],
+                      )
+                    : _ToolbarIconSlot(
+                        icon: CupertinoIcons.ellipsis,
+                        color: palette.textPrimary,
+                        onTap: () => setState(() => _toolbarExpanded = true),
+                      ),
+              ),
+            ),
           ),
         ],
       ),
@@ -378,6 +415,10 @@ class _PreviewDisplayStage extends StatelessWidget {
           panEnabled: true,
           scaleEnabled: true,
           constrained: canvasZoom <= 1.0,
+          boundaryMargin: const EdgeInsets.symmetric(
+            horizontal: 160,
+            vertical: 200,
+          ),
           child: scaledContent,
         );
       },
@@ -387,8 +428,8 @@ class _PreviewDisplayStage extends StatelessWidget {
       color: palette.canvasBg,
       child: Column(
         children: [
-          // Top compact telemetry & ruler bar
-          if (showRulers)
+          // Top compact telemetry & ruler bar removed
+          if (false)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
               child: Row(
@@ -544,6 +585,33 @@ class _PreviewDisplayStage extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ToolbarIconSlot extends StatelessWidget {
+  const _ToolbarIconSlot({
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: 38,
+        height: 40,
+        child: Center(
+          child: Icon(icon, size: 19, color: color),
+        ),
       ),
     );
   }

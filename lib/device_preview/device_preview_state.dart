@@ -249,9 +249,15 @@ class DevicePreviewController {
 
   void toggleOrientation() {
     if (selectedDevice.value.isDesktop) return;
-    orientation.value = orientation.value == PreviewOrientation.portrait
+    final next = orientation.value == PreviewOrientation.portrait
         ? PreviewOrientation.landscape
         : PreviewOrientation.portrait;
+    orientation.value = next;
+    if (next == PreviewOrientation.landscape) {
+      zoomMode.value = ZoomMode.fit;
+      canvasZoom.value = 1.0;
+      zoomResetNonce.value++;
+    }
   }
 
   void toggleBrightness() {
