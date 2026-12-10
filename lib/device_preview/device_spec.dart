@@ -272,12 +272,12 @@ abstract final class DeviceCatalog {
 
   static const desktopSmall = DeviceSpec(
     id: 'desktop-small',
-    name: 'Desktop Compact (1024)',
-    shortName: 'Web 1024',
+    name: 'Desktop (1024×720)',
+    shortName: '1024×720',
     manufacturer: 'Responsive',
     category: DeviceCategory.desktop,
     platform: SimulatedPlatform.macos,
-    screenSize: Size(1024, 768),
+    screenSize: Size(1024, 720),
     pixelRatio: 2.0,
     portraitSafeArea: EdgeInsets.only(top: 28),
     landscapeSafeArea: EdgeInsets.only(top: 28),
@@ -287,6 +287,44 @@ abstract final class DeviceCatalog {
     landscapeKeyboardHeight: 0,
     frameColor: Color(0xFF2B2B2E),
     bezelWidth: 8,
+  );
+
+  static const macbook13 = DeviceSpec(
+    id: 'macbook-13',
+    name: 'MacBook 13" (Full Screen)',
+    shortName: 'MacBook 13"',
+    manufacturer: 'Apple',
+    category: DeviceCategory.desktop,
+    platform: SimulatedPlatform.macos,
+    screenSize: Size(1280, 800),
+    pixelRatio: 2.0,
+    portraitSafeArea: EdgeInsets.zero,
+    landscapeSafeArea: EdgeInsets.zero,
+    cornerRadius: 12,
+    cutout: ScreenCutout.none,
+    portraitKeyboardHeight: 0,
+    landscapeKeyboardHeight: 0,
+    frameColor: Color(0xFF1D1D1F),
+    bezelWidth: 10,
+  );
+
+  static const macbook15 = DeviceSpec(
+    id: 'macbook-15',
+    name: 'MacBook 15" (Full Screen)',
+    shortName: 'MacBook 15"',
+    manufacturer: 'Apple',
+    category: DeviceCategory.desktop,
+    platform: SimulatedPlatform.macos,
+    screenSize: Size(1440, 900),
+    pixelRatio: 2.0,
+    portraitSafeArea: EdgeInsets.zero,
+    landscapeSafeArea: EdgeInsets.zero,
+    cornerRadius: 12,
+    cutout: ScreenCutout.none,
+    portraitKeyboardHeight: 0,
+    landscapeKeyboardHeight: 0,
+    frameColor: Color(0xFF1D1D1F),
+    bezelWidth: 10,
   );
 
   static const freeform = DeviceSpec(
@@ -320,6 +358,8 @@ abstract final class DeviceCatalog {
     pixel10ProFold,
     galaxyS25,
     desktopSmall,
+    macbook13,
+    macbook15,
     freeform,
   ];
 
