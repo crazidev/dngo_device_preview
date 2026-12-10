@@ -408,12 +408,13 @@ class _PreviewDisplayStage extends StatelessWidget {
               )
             : Transform.scale(scale: canvasZoom, child: stageChild);
 
+        final zoomLocked = controller.lockCanvasZoom.watch(context);
         return InteractiveViewer(
           key: ValueKey('canvas-iv-$zoomResetNonce'),
           minScale: 0.5,
           maxScale: 4.0,
           panEnabled: true,
-          scaleEnabled: true,
+          scaleEnabled: !zoomLocked,
           constrained: canvasZoom <= 1.0,
           child: scaledContent,
         );
@@ -520,6 +521,25 @@ class _PreviewDisplayStage extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        GestureDetector(
+                          onTap: () => controller.lockCanvasZoom.value =
+                              !controller.lockCanvasZoom.value,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            child: Icon(
+                              controller.lockCanvasZoom.watch(context)
+                                  ? CupertinoIcons.lock_fill
+                                  : CupertinoIcons.lock_open_fill,
+                              size: 13,
+                              color: controller.lockCanvasZoom.watch(context)
+                                  ? palette.accent
+                                  : palette.textSecondary,
+                            ),
+                          ),
+                        ),
                         GestureDetector(
                           onTap: controller.zoomOut,
                           child: Padding(

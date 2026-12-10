@@ -126,6 +126,7 @@ class DevicePreviewController {
   final webCommand = signal<String>('');
   final webCommandNonce = signal<int>(0);
   final recentUrls = signal<List<String>>([]);
+  final lockCanvasZoom = signal<bool>(false);
 
   // Freeform custom viewport dimensions
   final freeformWidth = signal<double>(390.0);

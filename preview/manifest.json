@@ -13,12 +13,12 @@
   "astModuleFingerprints": {
     "package:dn_device_preview/main.dart": "-7916dd31bc595007",
     "package:dn_device_preview/dartnative_plugin_registrant.dart": "6abcfac201ce0b64",
-    "package:dn_device_preview/device_preview/device_preview_state.dart": "1cc7d2221123e213",
+    "package:dn_device_preview/device_preview/device_preview_state.dart": "-6daca81e9ca931f3",
     "package:dn_device_preview/device_preview/device_spec.dart": "-6a4d9865a39b4192",
     "package:dn_device_preview/devtools/url_launcher_home.dart": "1e2d9d1e8e139a29",
     "package:dn_device_preview/demo_app/web_preview_surface.dart": "7965e10981cce8f4",
     "package:dn_device_preview/device_preview/device_preview_scope.dart": "6763c756772b6359",
-    "package:dn_device_preview/devtools/devtools_shell.dart": "611d626061b59bde",
+    "package:dn_device_preview/devtools/devtools_shell.dart": "355e50c58b196264",
     "package:dn_device_preview/demo_app/preview_demo_app.dart": "-68a709a04f5d7d53",
     "package:dn_device_preview/device_preview/device_frame.dart": "178bd3083c8c5fdd",
     "package:dn_device_preview/device_preview/native_keyboard_emulator.dart": "4eb9eac823e742f8",
@@ -49,7 +49,7 @@
       "builtIn": true,
       "hasFontFile": false,
       "url": null,
-      "glyphCount": 78,
+      "glyphCount": 82,
       "names": [
         "arrow_right",
         "arrow_up",
@@ -72,6 +72,8 @@
         "hand_draw_fill",
         "headphones",
         "keyboard",
+        "lock_fill",
+        "lock_open_fill",
         "mic_fill",
         "minus",
         "moon_fill",
@@ -105,6 +107,7 @@
         62601,
         62646,
         62647,
+        62665,
         62730,
         62918,
         62949,
@@ -116,6 +119,7 @@
         63148,
         63163,
         63185,
+        63227,
         63247,
         63257,
         63338,
@@ -147,7 +151,7 @@
       "codePoints": []
     }
   ],
-  "iconFontsHash": "e028239a49126fe5",
+  "iconFontsHash": "4c60ac65a93c7dae",
   "fonts": [],
   "profile": false,
   "supportedPlugins": {
@@ -164,10 +168,10 @@
   "serverComponents": {},
   "build": {
     "generatedBy": "dngo build preview",
-    "builtAt": "2026-12-10T17:54:48.627742Z",
+    "builtAt": "2026-12-10T17:56:07.772959Z",
     "dngoVersion": "0.1.0",
     "entryPoint": "package:dn_device_preview/main.dart",
     "moduleCount": 15,
-    "byteSize": 318681
+    "byteSize": 319590
   }
 }
