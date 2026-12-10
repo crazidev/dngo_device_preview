@@ -5,7 +5,7 @@
   "appVersion": "1.0.0+1",
   "dartGoVersion": "0.1.0",
   "runtimeVersion": "0.1.0",
-  "dartnativeVersion": "1.10.1",
+  "dartnativeVersion": "1.12.0",
   "depMode": false,
   "hasAstBundle": true,
   "astUrl": "guest.ast",
@@ -18,7 +18,7 @@
     "package:dn_device_preview/devtools/url_launcher_home.dart": "-7f1c051aee4c780e",
     "package:dn_device_preview/demo_app/web_preview_surface.dart": "7965e10981cce8f4",
     "package:dn_device_preview/device_preview/device_preview_scope.dart": "6763c756772b6359",
-    "package:dn_device_preview/devtools/devtools_shell.dart": "4bd8ef200e7e4bfc",
+    "package:dn_device_preview/devtools/devtools_shell.dart": "-762035ac572e9a80",
     "package:dn_device_preview/demo_app/preview_demo_app.dart": "-68a709a04f5d7d53",
     "package:dn_device_preview/device_preview/device_frame.dart": "178bd3083c8c5fdd",
     "package:dn_device_preview/device_preview/native_keyboard_emulator.dart": "4eb9eac823e742f8",
@@ -153,7 +153,7 @@
     "dartnative_ios": "^1.0.0",
     "dartnative_android": "^1.0.0",
     "dartnative_webview": "^1.0.0",
-    "native_bottomsheet": "path: ../dartnative_bottomsheet"
+    "native_bottomsheet": "any"
   },
   "unsupportedPlugins": [],
   "versionMismatches": [],
@@ -162,10 +162,10 @@
   "serverComponents": {},
   "build": {
     "generatedBy": "dngo build preview",
-    "builtAt": "2026-12-08T15:38:24.391882Z",
+    "builtAt": "2026-12-10T16:54:48.225768Z",
     "dngoVersion": "0.1.0",
     "entryPoint": "package:dn_device_preview/main.dart",
     "moduleCount": 15,
-    "byteSize": 310856
+    "byteSize": 311390
   }
 }

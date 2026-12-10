@@ -13,7 +13,8 @@ dependencies:
   dartnative_android: ^1.0.0
   dartnative_webview: ^1.0.0
   native_bottomsheet:
-    path: ../dartnative_bottomsheet
+    hosted: https://dartpub.dev
+    version: any
 
 dev_dependencies:
   lints: ^6.0.0
