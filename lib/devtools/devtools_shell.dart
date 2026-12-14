@@ -15,7 +15,7 @@ import 'studio_theme.dart';
 /// and **Large** detents:
 /// - **Small (`96 pt`)**: Compact quick-action bar; the simulated device canvas
 ///   expands to fill the remaining screen height.
-/// - **Medium (`50%`)**: 5-tab Inspector Control Deck; canvas sits cleanly in
+/// - **Medium (`50%`)**: 6-tab Inspector Control Deck; canvas sits cleanly in
 ///   the upper half with full touch interaction (`largestUndimmedDetent`).
 /// - **Large (Full)**: Expanded Inspector Studio with live `MediaQuery`
 ///   telemetry strip and full scrollable controls.

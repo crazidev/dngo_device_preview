@@ -3,9 +3,10 @@ import 'package:dartnative/dartnative.dart';
 import '../device_preview/device_preview_state.dart';
 import '../device_preview/device_spec.dart';
 import 'device_picker_sheet.dart';
+import 'network_panel.dart';
 import 'studio_theme.dart';
 
-/// Precision 5-tab Inspector Control Deck.
+/// Precision 6-tab Inspector Control Deck.
 ///
 /// Sits cleanly **underneath** the display stage when the emulated keyboard is
 /// up (or on narrow screens), and docks as a 320pt rail on wide screens when
@@ -39,6 +40,7 @@ class InspectorControlDeck extends StatelessWidget {
 
     final size = controller.effectiveSize;
     final bp = controller.breakpoint;
+    final networkCount = controller.networkLogs.watch(context).length;
 
     // SMALL DETENT (Collapsed): Compact single-row quick action bar so the
     // canvas expands to fill the rest of the screen height.
@@ -128,6 +130,7 @@ class InspectorControlDeck extends StatelessWidget {
       (InspectorTab.device, CupertinoIcons.device_phone_portrait, 'Device'),
       (InspectorTab.keyboard, CupertinoIcons.keyboard, 'Keyboard'),
       (InspectorTab.display, CupertinoIcons.sun_max, 'Display'),
+      (InspectorTab.network, CupertinoIcons.arrow_right_arrow_left, 'Network'),
       (InspectorTab.a11y, CupertinoIcons.textformat_size, 'A11y'),
       (InspectorTab.inspect, CupertinoIcons.viewfinder, 'Inspect'),
     ];
@@ -300,6 +303,20 @@ class InspectorControlDeck extends StatelessWidget {
                                     ),
                                   ),
                                 ],
+                                if (tabs[i].$1 == InspectorTab.network &&
+                                    networkCount > 0) ...[
+                                  const SizedBox(width: 3),
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: tab == tabs[i].$1
+                                          ? const Color(0xFFFFFFFF)
+                                          : palette.success,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                             const SizedBox(height: 2),
@@ -327,33 +344,41 @@ class InspectorControlDeck extends StatelessWidget {
           // Active tab panel body (extra bottom inset lets you scroll controls
           // up above the device keyboard while the bar itself stays anchored).
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(14, 12, 14, 28 + bottomScrollInset),
-              children: [
-                switch (tab) {
-                  InspectorTab.device => _DeviceTab(
-                    controller: controller,
-                    palette: palette,
+            child: tab == InspectorTab.network
+                ? NetworkPanel(controller: controller, palette: palette)
+                : ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      14,
+                      12,
+                      14,
+                      28 + bottomScrollInset,
+                    ),
+                    children: [
+                      switch (tab) {
+                        InspectorTab.device => _DeviceTab(
+                            controller: controller,
+                            palette: palette,
+                          ),
+                        InspectorTab.keyboard => _KeyboardTab(
+                            controller: controller,
+                            palette: palette,
+                          ),
+                        InspectorTab.display => _DisplayTab(
+                            controller: controller,
+                            palette: palette,
+                          ),
+                        InspectorTab.a11y => _A11yTab(
+                            controller: controller,
+                            palette: palette,
+                          ),
+                        InspectorTab.inspect => _InspectTab(
+                            controller: controller,
+                            palette: palette,
+                          ),
+                        InspectorTab.network => const SizedBox.shrink(),
+                      },
+                    ],
                   ),
-                  InspectorTab.keyboard => _KeyboardTab(
-                    controller: controller,
-                    palette: palette,
-                  ),
-                  InspectorTab.display => _DisplayTab(
-                    controller: controller,
-                    palette: palette,
-                  ),
-                  InspectorTab.a11y => _A11yTab(
-                    controller: controller,
-                    palette: palette,
-                  ),
-                  InspectorTab.inspect => _InspectTab(
-                    controller: controller,
-                    palette: palette,
-                  ),
-                },
-              ],
-            ),
           ),
         ],
       ),
@@ -796,6 +821,11 @@ class _DisplayTabState extends State<_DisplayTab> {
                 },
               ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Status, headers, query, and JSON bodies are in the Network tab.',
+          style: TextStyle(color: palette.textTertiary, fontSize: 11.5),
         ),
         const SizedBox(height: 12),
         _SectionLabel('CANVAS ZOOM (PINCH OR SLIDE)', palette),
