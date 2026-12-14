@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartnative/dartnative.dart';
 
 import 'device_spec.dart';
+import 'recent_url_preferences.dart';
 
 /// Simulated locale option, including RTL support (Arabic).
 class PreviewLocale {
@@ -126,6 +127,7 @@ class DevicePreviewController {
   final webCommand = signal<String>('');
   final webCommandNonce = signal<int>(0);
   final recentUrls = signal<List<String>>([]);
+  final _recentUrlPreferences = RecentUrlPreferences();
   final lockCanvasZoom = signal<bool>(false);
 
   // Freeform custom viewport dimensions
@@ -368,6 +370,17 @@ class DevicePreviewController {
     keyboardShift.value = true;
   }
 
+  /// Restores websites visited in a previous session from user preferences.
+  /// Safe to call before the first frame; failures leave the list empty.
+  Future<void> restoreRecentUrls() async {
+    try {
+      final saved = await _recentUrlPreferences.load();
+      if (saved.isEmpty) return;
+      recentUrls.value = saved;
+      webUrl.value = saved.first;
+    } catch (_) {}
+  }
+
   void loadWebUrl(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return;
@@ -379,7 +392,8 @@ class DevicePreviewController {
     recentUrls.value = [
       normalized,
       ...recentUrls.value.where((u) => u != normalized),
-    ].take(12).toList();
+    ].take(_recentUrlPreferences.maxEntries).toList();
+    _recentUrlPreferences.save(recentUrls.value);
     activeDemo.value = DemoScreenId.web;
     webCommand.value = 'load';
     webCommandNonce.value++;
@@ -387,10 +401,12 @@ class DevicePreviewController {
 
   void removeRecentUrl(String url) {
     recentUrls.value = recentUrls.value.where((u) => u != url).toList();
+    _recentUrlPreferences.save(recentUrls.value);
   }
 
   void clearRecentUrls() {
     recentUrls.value = [];
+    _recentUrlPreferences.save(recentUrls.value);
   }
 
   void sendWebCommand(String command) {

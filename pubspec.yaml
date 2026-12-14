@@ -12,6 +12,7 @@ dependencies:
   dartnative_ios: ^1.0.0
   dartnative_android: ^1.0.0
   dartnative_webview: ^1.0.0
+  dartnative_shared_preferences: ^1.1.1
   native_bottomsheet:
     hosted: https://dartpub.dev
     version: any

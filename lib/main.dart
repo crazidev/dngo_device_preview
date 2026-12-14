@@ -4,13 +4,17 @@ import 'dartnative_plugin_registrant.dart';
 import 'device_preview/device_preview_state.dart';
 import 'devtools/url_launcher_home.dart';
 
-void main() {
+Future<void> main() async {
   // MUST be first: registers DartNative platform bindings (iOS / Android).
   DartNativePluginRegistrant.registerAll();
 
   SystemChrome.defaultStyle = const SystemUiOverlayStyle(
     statusBarBrightness: Brightness.light,
   );
+
+  // Recent websites live in user preference storage. Restore them before the
+  // first frame so the home list is already filled after a restart.
+  await previewController.restoreRecentUrls();
 
   runApp(const DevicePreviewStudioApp());
 }
