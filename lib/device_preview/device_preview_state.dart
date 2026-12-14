@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:dartnative/dartnative.dart';
 
 import 'device_spec.dart';
+import 'recent_url_preferences.dart';
+import 'studio_preferences.dart';
 
 /// Simulated locale option, including RTL support (Arabic).
 class PreviewLocale {
@@ -126,6 +128,9 @@ class DevicePreviewController {
   final webCommand = signal<String>('');
   final webCommandNonce = signal<int>(0);
   final recentUrls = signal<List<String>>([]);
+  final _recentUrlPreferences = RecentUrlPreferences();
+  final _studioPreferences = StudioPreferences();
+  void Function()? _stopStudioPreferenceSync;
   final lockCanvasZoom = signal<bool>(false);
 
   // Freeform custom viewport dimensions
@@ -257,7 +262,7 @@ class DevicePreviewController {
     if (next == PreviewOrientation.landscape) {
       zoomMode.value = ZoomMode.fit;
       canvasZoom.value = 1.0;
-      zoomResetNonce.value++;
+      canvasZoomResetNonce.value++;
     }
   }
 
@@ -368,6 +373,157 @@ class DevicePreviewController {
     keyboardShift.value = true;
   }
 
+  /// Restores websites visited in a previous session from user preferences.
+  /// Safe to call before the first frame; failures leave the list empty.
+  Future<void> restoreRecentUrls() async {
+    try {
+      final saved = await _recentUrlPreferences.load();
+      if (saved.isEmpty) return;
+      recentUrls.value = saved;
+      webUrl.value = saved.first;
+    } catch (_) {}
+  }
+
+  /// Restores recent websites and the other studio preferences, then keeps
+  /// writing those preferences whenever a setting changes.
+  Future<void> restoreUserPreferences() async {
+    _stopStudioPreferenceSync?.call();
+    _stopStudioPreferenceSync = null;
+    await restoreRecentUrls();
+    try {
+      final saved = await _studioPreferences.load();
+      if (saved != null) _applyStudioPreferences(saved);
+    } catch (_) {}
+    try {
+      _armStudioPreferenceSync();
+    } catch (_) {}
+  }
+
+  void _armStudioPreferenceSync() {
+    _stopStudioPreferenceSync?.call();
+    // Reads each saved setting so a later change writes the whole snapshot.
+    // Keyboard text, visibility, and in-flight web commands stay session-only.
+    _stopStudioPreferenceSync = effect(() {
+      _studioPreferences.save(_captureStudioPreferences());
+    });
+  }
+
+  StudioPreferenceSnapshot _captureStudioPreferences() {
+    return StudioPreferenceSnapshot(
+      deviceId: selectedDevice.value.id,
+      orientation: orientation.value.name,
+      brightness: brightness.value == Brightness.dark ? 'dark' : 'light',
+      textScaleFactor: textScaleFactor.value,
+      boldText: boldText.value,
+      highContrast: highContrast.value,
+      disableAnimations: disableAnimations.value,
+      localeCode: locale.value.code,
+      studioDarkMode: studioDarkMode.value,
+      showFrame: showFrame.value,
+      showSafeAreas: showSafeAreas.value,
+      showGrid: showGrid.value,
+      showRulers: showRulers.value,
+      zoomMode: zoomMode.value.name,
+      canvasZoom: canvasZoom.value,
+      lockCanvasZoom: lockCanvasZoom.value,
+      freeformWidth: freeformWidth.value,
+      freeformHeight: freeformHeight.value,
+      syncWithDeviceKeyboard: syncWithDeviceKeyboard.value,
+      keyboardStyle: keyboardStyle.value.name,
+      showSafariAccessoryBar: showSafariAccessoryBar.value,
+      activeTab: activeTab.value.name,
+      sheetDetent: sheetDetent.value.name,
+      activeDemo: activeDemo.value.name,
+    );
+  }
+
+  void _applyStudioPreferences(StudioPreferenceSnapshot saved) {
+    final deviceId = saved.deviceId;
+    if (deviceId != null) {
+      for (final device in DeviceCatalog.all) {
+        if (device.id == deviceId) {
+          selectedDevice.value = device;
+          break;
+        }
+      }
+    }
+
+    if (selectedDevice.value.isDesktop) {
+      orientation.value = PreviewOrientation.portrait;
+    } else {
+      final nextOrientation = _matchEnum(
+        PreviewOrientation.values,
+        saved.orientation,
+      );
+      if (nextOrientation != null) orientation.value = nextOrientation;
+    }
+
+    if (saved.brightness == 'dark') brightness.value = Brightness.dark;
+    if (saved.brightness == 'light') brightness.value = Brightness.light;
+
+    final textScale = saved.textScaleFactor;
+    if (textScale != null) {
+      textScaleFactor.value = textScale.clamp(0.8, 2.0).toDouble();
+    }
+    final bold = saved.boldText;
+    if (bold != null) boldText.value = bold;
+    final contrast = saved.highContrast;
+    if (contrast != null) highContrast.value = contrast;
+    final reduceMotion = saved.disableAnimations;
+    if (reduceMotion != null) disableAnimations.value = reduceMotion;
+
+    final localeCode = saved.localeCode;
+    if (localeCode != null) {
+      for (final loc in PreviewLocale.all) {
+        if (loc.code == localeCode) {
+          locale.value = loc;
+          break;
+        }
+      }
+    }
+
+    final studioDark = saved.studioDarkMode;
+    if (studioDark != null) studioDarkMode.value = studioDark;
+    final frame = saved.showFrame;
+    if (frame != null) showFrame.value = frame;
+    final safeAreas = saved.showSafeAreas;
+    if (safeAreas != null) showSafeAreas.value = safeAreas;
+    final grid = saved.showGrid;
+    if (grid != null) showGrid.value = grid;
+    final rulers = saved.showRulers;
+    if (rulers != null) showRulers.value = rulers;
+
+    final nextZoom = _matchEnum(ZoomMode.values, saved.zoomMode);
+    if (nextZoom != null) zoomMode.value = nextZoom;
+    final canvas = saved.canvasZoom;
+    if (canvas != null) canvasZoom.value = canvas.clamp(0.5, 3.0).toDouble();
+    final lockZoom = saved.lockCanvasZoom;
+    if (lockZoom != null) lockCanvasZoom.value = lockZoom;
+
+    final width = saved.freeformWidth;
+    if (width != null) {
+      freeformWidth.value = width.clamp(280.0, 1280.0).toDouble();
+    }
+    final height = saved.freeformHeight;
+    if (height != null) {
+      freeformHeight.value = height.clamp(480.0, 1200.0).toDouble();
+    }
+
+    final syncKeyboard = saved.syncWithDeviceKeyboard;
+    if (syncKeyboard != null) syncWithDeviceKeyboard.value = syncKeyboard;
+    final keyboard = _matchEnum(KeyboardStyleMode.values, saved.keyboardStyle);
+    if (keyboard != null) keyboardStyle.value = keyboard;
+    final safariBar = saved.showSafariAccessoryBar;
+    if (safariBar != null) showSafariAccessoryBar.value = safariBar;
+
+    final tab = _matchEnum(InspectorTab.values, saved.activeTab);
+    if (tab != null) activeTab.value = tab;
+    final detent = _matchEnum(DevToolDetent.values, saved.sheetDetent);
+    if (detent != null) sheetDetent.value = detent;
+    final demo = _matchEnum(DemoScreenId.values, saved.activeDemo);
+    if (demo != null) activeDemo.value = demo;
+  }
+
   void loadWebUrl(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return;
@@ -379,7 +535,8 @@ class DevicePreviewController {
     recentUrls.value = [
       normalized,
       ...recentUrls.value.where((u) => u != normalized),
-    ].take(12).toList();
+    ].take(_recentUrlPreferences.maxEntries).toList();
+    _recentUrlPreferences.save(recentUrls.value);
     activeDemo.value = DemoScreenId.web;
     webCommand.value = 'load';
     webCommandNonce.value++;
@@ -387,10 +544,12 @@ class DevicePreviewController {
 
   void removeRecentUrl(String url) {
     recentUrls.value = recentUrls.value.where((u) => u != url).toList();
+    _recentUrlPreferences.save(recentUrls.value);
   }
 
   void clearRecentUrls() {
     recentUrls.value = [];
+    _recentUrlPreferences.save(recentUrls.value);
   }
 
   void sendWebCommand(String command) {
@@ -449,6 +608,14 @@ class DemoMessage {
   final String text;
   final String time;
   final bool isMe;
+}
+
+T? _matchEnum<T extends Enum>(List<T> values, String? name) {
+  if (name == null) return null;
+  for (final value in values) {
+    if (value.name == name) return value;
+  }
+  return null;
 }
 
 /// Global singleton controller used by the Studio shell and previewed app.
