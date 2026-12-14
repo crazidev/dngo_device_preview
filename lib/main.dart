@@ -12,9 +12,9 @@ Future<void> main() async {
     statusBarBrightness: Brightness.light,
   );
 
-  // Recent websites live in user preference storage. Restore them before the
-  // first frame so the home list is already filled after a restart.
-  await previewController.restoreRecentUrls();
+  // Recent websites and the other studio preferences live in user preference
+  // storage. Restore them before the first frame so a restart keeps them.
+  await previewController.restoreUserPreferences();
 
   runApp(const DevicePreviewStudioApp());
 }
