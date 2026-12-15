@@ -25,21 +25,25 @@ class _WebPreviewSurfaceState extends State<WebPreviewSurface> {
   late final NetworkMonitor _network;
   int _lastHandledNonce = -1;
   String _loadedUrl = '';
+  bool _bootstrapped = false;
 
   @override
   void initState() {
     super.initState();
     _network = NetworkMonitor(widget.controller);
     _network.prepareForUserNavigation();
+    _loadedUrl = widget.controller.webUrl.value;
     _webController = WebViewController();
     _webController.setJavaScriptMode(JavaScriptMode.unrestricted);
     _webController.setNavigationDelegate(
       NavigationDelegate(
         onNavigationRequest: (request) {
-          _network.recordNavigation(
-            request.url,
-            isMainFrame: request.isMainFrame,
-          );
+          if (!_network.captures(request.url)) {
+            _network.recordNavigation(
+              request.url,
+              isMainFrame: request.isMainFrame,
+            );
+          }
           return NavigationDecision.navigate;
         },
         onProgress: (progress) {
@@ -48,31 +52,39 @@ class _WebPreviewSurfaceState extends State<WebPreviewSurface> {
         onPageStarted: (url) {
           widget.controller.webProgress.value = 10;
           if (url.isNotEmpty) {
-            widget.controller.webUrl.value = url;
-            _network.recordPageStart(url);
+            final shown = _network.logicalUrl(url);
+            _loadedUrl = shown;
+            widget.controller.webUrl.value = shown;
+            if (!_network.captures(url)) _network.recordPageStart(shown);
           }
         },
         onPageFinished: (url) {
           widget.controller.webProgress.value = 100;
           if (url.isNotEmpty) {
-            _loadedUrl = url;
-            widget.controller.webUrl.value = url;
-            _network.notePageFinished(url);
+            final shown = _network.logicalUrl(url);
+            _loadedUrl = shown;
+            widget.controller.webUrl.value = shown;
+            _network.notePageFinished(shown);
           }
         },
       ),
     );
-    _loadInitial();
+    _boot();
   }
 
-  Future<void> _loadInitial() async {
-    final initial = widget.controller.webUrl.value;
-    _loadedUrl = initial;
+  Future<void> _boot() async {
+    await _network.startCapture();
+    if (!mounted) return;
+    _bootstrapped = true;
     _lastHandledNonce = widget.controller.webCommandNonce.value;
-    final uri = Uri.tryParse(initial);
-    if (uri != null) {
-      await _webController.loadRequest(uri);
-    }
+    await _open(widget.controller.webUrl.value);
+  }
+
+  Future<void> _open(String logical) async {
+    _loadedUrl = logical;
+    final target = _network.captureUrl(logical);
+    final uri = Uri.tryParse(target);
+    if (uri != null) await _webController.loadRequest(uri);
   }
 
   void _syncCommands(int nonce, String cmd, String targetUrl) {
@@ -87,16 +99,13 @@ class _WebPreviewSurfaceState extends State<WebPreviewSurface> {
       _webController.reload();
     } else if (cmd == 'load' && targetUrl.isNotEmpty) {
       _network.prepareForUserNavigation();
-      _loadedUrl = targetUrl;
-      final uri = Uri.tryParse(targetUrl);
-      if (uri != null) {
-        _webController.loadRequest(uri);
-      }
+      _open(targetUrl);
     }
   }
 
   @override
   void dispose() {
+    _network.closeCapture();
     _webController.dispose();
     super.dispose();
   }
@@ -109,14 +118,12 @@ class _WebPreviewSurfaceState extends State<WebPreviewSurface> {
     final nonce = widget.controller.webCommandNonce.watch(context);
     final cmd = widget.controller.webCommand.value;
 
-    if (nonce != _lastHandledNonce) {
+    if (!_bootstrapped) {
+      // The first load waits until the probe proxy is listening.
+    } else if (nonce != _lastHandledNonce) {
       _syncCommands(nonce, cmd, url);
     } else if (url != _loadedUrl && url.startsWith('http')) {
-      _loadedUrl = url;
-      final uri = Uri.tryParse(url);
-      if (uri != null) {
-        _webController.loadRequest(uri);
-      }
+      _open(url);
     }
 
     final bg = media.isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);

@@ -3,17 +3,22 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../device_preview/device_preview_state.dart';
+import 'js_network_probe.dart';
 import 'network_format.dart';
+import 'network_proxy.dart';
 
 /// Captures the exchanges a previewed page triggers.
 ///
-/// `dartnative_webview` reports document navigations. Each of those is logged
-/// immediately, then the same URL is read with Dio so the panel can show
-/// status, headers, query, and body. Styles, scripts, images, and `fetch()`
-/// URLs declared by the document or its scripts are captured the same way,
-/// because the web view does not surface subresource or XHR traffic.
+/// The web view only reports document navigations. [startCapture] opens a
+/// localhost proxy, the page is loaded through it, and an injected script
+/// replaces `fetch`, `XMLHttpRequest`, `EventSource`, `sendBeacon`, and
+/// `WebSocket`. Each call posts back to the proxy, which records the real
+/// method, headers, and body. Tag loads are recorded by the proxy itself.
+/// If the proxy cannot bind, document navigations are still replayed with Dio.
 class NetworkMonitor {
   NetworkMonitor(this.controller);
+
+  NetworkProxy? _proxy;
 
   final DevicePreviewController controller;
 
@@ -39,6 +44,34 @@ class NetworkMonitor {
   bool _pageSettled = false;
   final Map<String, DateTime> _seenAt = {};
 
+  /// Opens the localhost proxy that installs the JavaScript network probe.
+  Future<void> startCapture() async {
+    if (_proxy != null) return;
+    final proxy =
+        NetworkProxy(onProbe: _ingestProbe, onExchange: _ingestExchange);
+    try {
+      await proxy.start();
+    } catch (_) {
+      await proxy.close();
+      return;
+    }
+    _proxy = proxy;
+  }
+
+  Future<void> closeCapture() async {
+    final proxy = _proxy;
+    _proxy = null;
+    await proxy?.close();
+  }
+
+  bool captures(String url) => _proxy?.isOwn(url) ?? false;
+
+  /// Address-bar URL for a web-view callback that may be a proxy address.
+  String logicalUrl(String url) => _proxy?.logicalUrl(url) ?? url;
+
+  /// URL the web view should load so the probe can see later requests.
+  String captureUrl(String url) => _proxy?.wrap(url) ?? url;
+
   /// Drops the log for a navigation the user started (address bar or reload).
   ///
   /// Redirects that the web view reports on their own must not come through
@@ -60,6 +93,7 @@ class NetworkMonitor {
   }
 
   void recordNavigation(String url, {required bool isMainFrame}) {
+    if (captures(url)) return;
     if (!controller.networkRecording.value) return;
     final uri = Uri.tryParse(url);
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
@@ -461,6 +495,81 @@ class NetworkMonitor {
       out[key] = value;
     });
     return out;
+  }
+
+  void _ingestProbe(JsNetworkReport report) => _ingest(report, fromProbe: true);
+
+  void _ingestExchange(JsNetworkReport report) =>
+      _ingest(report, fromProbe: false);
+
+  void _ingest(JsNetworkReport report, {required bool fromProbe}) {
+    if (!controller.networkRecording.value) return;
+    final uri = Uri.tryParse(report.url);
+    if (uri == null) return;
+    final scheme = uri.scheme;
+    if (scheme != 'http' &&
+        scheme != 'https' &&
+        scheme != 'ws' &&
+        scheme != 'wss') {
+      return;
+    }
+    if (!fromProbe && report.isMainFrame) {
+      final same =
+          _mainFrameUrl != null && sameDocumentUrl(report.url, _mainFrameUrl!);
+      if (shouldReplaceNetworkLog(
+        preserveLog: controller.networkPreserveLog.value,
+        isMainFrame: true,
+        pageSettled: _pageSettled,
+        sameDocument: same,
+      )) {
+        _pageSettled = false;
+        _mainFrameUrl = null;
+        _seenAt.clear();
+        controller.clearNetworkLogs();
+      }
+      _mainFrameStartedAt = DateTime.now();
+      _mainFrameUrl = report.url;
+    }
+    final logs = controller.networkLogs.value;
+    NetworkLogEntry? existing;
+    for (final entry in logs) {
+      if (entry.id == report.id) {
+        existing = entry;
+        break;
+      }
+    }
+    final phase = report.networkPhase;
+    final entry = NetworkLogEntry(
+      id: report.id,
+      url: report.url,
+      method: report.method,
+      kind: report.networkKind,
+      isMainFrame: report.isMainFrame,
+      phase: phase,
+      startedAt: existing?.startedAt ?? DateTime.now(),
+      query: _queryOf(uri),
+      requestHeaders: report.requestHeaders.isEmpty
+          ? (existing?.requestHeaders ?? const {})
+          : report.requestHeaders,
+      responseHeaders: report.responseHeaders.isEmpty
+          ? (existing?.responseHeaders ?? const {})
+          : report.responseHeaders,
+      statusCode: report.status == 0 ? existing?.statusCode : report.status,
+      statusText: report.statusText ?? existing?.statusText,
+      mimeType: report.mime ?? existing?.mimeType,
+      requestBody: report.requestBody ?? existing?.requestBody,
+      responseBody: report.bodyOmitted
+          ? null
+          : (report.responseBody ?? existing?.responseBody),
+      bodyTruncated: report.bodyTruncated || (existing?.bodyTruncated ?? false),
+      bodyOmitted: report.bodyOmitted,
+      sizeBytes: report.responseBody?.length ?? existing?.sizeBytes,
+      durationMs: report.durationMs ?? existing?.durationMs,
+      pageLoadMs: existing?.pageLoadMs,
+      error: report.error ?? existing?.error,
+      initiator: report.initiator,
+    );
+    controller.upsertNetworkLog(entry);
   }
 
   bool _isRedirect(int code) => code >= 300 && code < 400;
