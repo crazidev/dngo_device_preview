@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fingerprint": "-450d1aa32df87c2",
+  "fingerprint": "-27b177f8594afd96",
   "modules": [
     "package:dn_device_preview/dartnative_plugin_registrant.dart",
     "package:dn_device_preview/demo_app/preview_demo_app.dart",
@@ -11,9 +11,14 @@
     "package:dn_device_preview/device_preview/device_spec.dart",
     "package:dn_device_preview/device_preview/gboard_ios_keyboard.dart",
     "package:dn_device_preview/device_preview/native_keyboard_emulator.dart",
+    "package:dn_device_preview/device_preview/recent_url_preferences.dart",
+    "package:dn_device_preview/device_preview/studio_preferences.dart",
     "package:dn_device_preview/devtools/device_picker_sheet.dart",
     "package:dn_device_preview/devtools/devtools_shell.dart",
     "package:dn_device_preview/devtools/inspector_controls.dart",
+    "package:dn_device_preview/devtools/network_format.dart",
+    "package:dn_device_preview/devtools/network_monitor.dart",
+    "package:dn_device_preview/devtools/network_panel.dart",
     "package:dn_device_preview/devtools/studio_theme.dart",
     "package:dn_device_preview/devtools/url_launcher_home.dart",
     "package:dn_device_preview/main.dart"

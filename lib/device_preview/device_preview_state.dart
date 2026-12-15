@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dartnative/dartnative.dart';
 
+import '../devtools/network_format.dart';
 import 'device_spec.dart';
 import 'recent_url_preferences.dart';
 import 'studio_preferences.dart';
@@ -65,7 +66,7 @@ enum KeyboardStyleMode { auto, ios, gboardIos, android }
 enum ZoomMode { fit, actual100, zoom75 }
 
 /// Active inspector control deck tab.
-enum InspectorTab { device, keyboard, display, a11y, inspect }
+enum InspectorTab { device, keyboard, display, network, a11y, inspect }
 
 /// Current detent of the native DevTool bottom sheet.
 enum DevToolDetent { small, medium, large }
@@ -132,6 +133,12 @@ class DevicePreviewController {
   final _studioPreferences = StudioPreferences();
   void Function()? _stopStudioPreferenceSync;
   final lockCanvasZoom = signal<bool>(false);
+
+  /// Chrome-style network log for the page open in the preview.
+  final networkLogs = signal<List<NetworkLogEntry>>(const []);
+  final networkRecording = signal<bool>(true);
+  final networkPreserveLog = signal<bool>(false);
+  final networkEpoch = signal<int>(0);
 
   // Freeform custom viewport dimensions
   final freeformWidth = signal<double>(390.0);
@@ -557,6 +564,26 @@ class DevicePreviewController {
     webCommandNonce.value++;
   }
 
+  void upsertNetworkLog(NetworkLogEntry entry) {
+    final next = List<NetworkLogEntry>.of(networkLogs.value);
+    final index = next.indexWhere((item) => item.id == entry.id);
+    if (index >= 0) {
+      next[index] = entry;
+    } else {
+      next.add(entry);
+    }
+    if (next.length > 200) {
+      next.removeRange(0, next.length - 200);
+    }
+    networkLogs.value = next;
+  }
+
+  /// Drops the log and ignores captures still in flight.
+  void clearNetworkLogs() {
+    networkEpoch.value++;
+    networkLogs.value = const [];
+  }
+
   void setCanvasZoom(double value) {
     canvasZoom.value = value.clamp(0.5, 3.0);
   }
@@ -593,6 +620,7 @@ class DevicePreviewController {
     canvasZoomResetNonce.value++;
     keyboardVisible.value = false;
     keyboardBuffer.value = '';
+    clearNetworkLogs();
   }
 }
 

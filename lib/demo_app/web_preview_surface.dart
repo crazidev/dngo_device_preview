@@ -3,6 +3,7 @@ import 'package:dartnative_webview/dartnative_webview.dart';
 
 import '../device_preview/device_preview_scope.dart';
 import '../device_preview/device_preview_state.dart';
+import '../devtools/network_monitor.dart';
 
 /// Full-bleed native webpage surface (`WKWebView` on iOS, `android.webkit.WebView`
 /// on Android) mounted inside [DevicePreviewScope].
@@ -21,16 +22,25 @@ class WebPreviewSurface extends StatefulWidget {
 
 class _WebPreviewSurfaceState extends State<WebPreviewSurface> {
   late final WebViewController _webController;
+  late final NetworkMonitor _network;
   int _lastHandledNonce = -1;
   String _loadedUrl = '';
 
   @override
   void initState() {
     super.initState();
+    _network = NetworkMonitor(widget.controller);
     _webController = WebViewController();
     _webController.setJavaScriptMode(JavaScriptMode.unrestricted);
     _webController.setNavigationDelegate(
       NavigationDelegate(
+        onNavigationRequest: (request) {
+          _network.recordNavigation(
+            request.url,
+            isMainFrame: request.isMainFrame,
+          );
+          return NavigationDecision.navigate;
+        },
         onProgress: (progress) {
           widget.controller.webProgress.value = progress;
         },
@@ -38,6 +48,7 @@ class _WebPreviewSurfaceState extends State<WebPreviewSurface> {
           widget.controller.webProgress.value = 10;
           if (url.isNotEmpty) {
             widget.controller.webUrl.value = url;
+            _network.recordPageStart(url);
           }
         },
         onPageFinished: (url) {
@@ -45,6 +56,7 @@ class _WebPreviewSurfaceState extends State<WebPreviewSurface> {
           if (url.isNotEmpty) {
             _loadedUrl = url;
             widget.controller.webUrl.value = url;
+            _network.notePageFinished(url);
           }
         },
       ),

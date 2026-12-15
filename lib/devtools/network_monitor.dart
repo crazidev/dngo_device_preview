@@ -1,0 +1,357 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+
+import '../device_preview/device_preview_state.dart';
+import 'network_format.dart';
+
+/// Captures the exchanges a previewed page triggers.
+///
+/// `dartnative_webview` reports document navigations only. Each of those is
+/// logged immediately, then the same URL is read with Dio so the panel can
+/// show status, headers, query, and body the way Chrome's Network panel does.
+/// Styles, scripts, and images referenced by an HTML document are captured
+/// the same way, because the web view does not surface subresource traffic.
+class NetworkMonitor {
+  NetworkMonitor(this.controller);
+
+  final DevicePreviewController controller;
+
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 18),
+      followRedirects: false,
+      responseType: ResponseType.plain,
+      validateStatus: (code) => code != null && code < 600,
+      headers: const {
+        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) '
+            'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 '
+            'Mobile/15E148 Safari/604.1',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+    ),
+  );
+
+  int _seq = 0;
+  DateTime? _mainFrameStartedAt;
+  String? _mainFrameUrl;
+
+  /// Page-start events arrive alongside [recordNavigation]. Ignore the twin
+  /// callback, and still log when the web view only reports the page start.
+  void recordPageStart(String url) {
+    if (_recentMainFrame(url, const Duration(milliseconds: 500))) return;
+    recordNavigation(url, isMainFrame: true);
+  }
+
+  void recordNavigation(String url, {required bool isMainFrame}) {
+    if (!controller.networkRecording.value) return;
+    final uri = Uri.tryParse(url);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return;
+    }
+    if (isMainFrame && !controller.networkPreserveLog.value) {
+      controller.clearNetworkLogs();
+    }
+    final epoch = controller.networkEpoch.value;
+
+    final entry = NetworkLogEntry(
+      id: 'net-${_seq++}',
+      url: uri.toString(),
+      method: 'GET',
+      kind: kindFromUrl(uri.toString(), isDocument: isMainFrame),
+      isMainFrame: isMainFrame,
+      phase: NetworkPhase.pending,
+      startedAt: DateTime.now(),
+      query: _queryOf(uri),
+      requestHeaders: const {},
+      responseHeaders: const {},
+      initiator: isMainFrame ? 'Navigation' : 'Other',
+    );
+    if (isMainFrame) {
+      _mainFrameStartedAt = entry.startedAt;
+      _mainFrameUrl = entry.url;
+    }
+    controller.upsertNetworkLog(entry);
+    _capture(
+      entry,
+      epoch,
+      discover: isMainFrame,
+      head: prefersHeadRequest(entry.url),
+      hops: 0,
+    );
+  }
+
+  bool _recentMainFrame(String url, Duration window) {
+    final logs = controller.networkLogs.value;
+    final now = DateTime.now();
+    for (var i = logs.length - 1; i >= 0; i--) {
+      final entry = logs[i];
+      if (!entry.isMainFrame || entry.url != url) continue;
+      return now.difference(entry.startedAt) <= window;
+    }
+    return false;
+  }
+
+  void notePageFinished(String url) {
+    final started = _mainFrameStartedAt;
+    if (started == null) return;
+    final ms = DateTime.now().difference(started).inMilliseconds;
+    final logs = controller.networkLogs.value;
+    for (var i = logs.length - 1; i >= 0; i--) {
+      final entry = logs[i];
+      if (!entry.isMainFrame) continue;
+      if (url.isNotEmpty && entry.url != url && entry.url != _mainFrameUrl) {
+        continue;
+      }
+      controller.upsertNetworkLog(entry.copyWith(pageLoadMs: ms));
+      return;
+    }
+  }
+
+  Future<void> _capture(
+    NetworkLogEntry entry,
+    int generation, {
+    required bool discover,
+    required bool head,
+    required int hops,
+  }) async {
+    final started = DateTime.now();
+    try {
+      final response = head
+          ? await _dio.head(entry.url, options: _acceptFor(entry))
+          : await _dio.get(entry.url, options: _acceptFor(entry));
+      if (generation != controller.networkEpoch.value) return;
+      final code = response.statusCode ?? 0;
+      if (head && (code == 405 || code == 501)) {
+        await _capture(
+          entry,
+          generation,
+          discover: discover,
+          head: false,
+          hops: hops,
+        );
+        return;
+      }
+      final updated = _fromResponse(entry, response, started);
+      if (generation != controller.networkEpoch.value) return;
+      controller.upsertNetworkLog(updated);
+      if (_isRedirect(code) && hops < 5) {
+        final location = response.headers.value('location');
+        if (location != null && location.isNotEmpty) {
+          _followRedirect(entry, location, generation, hops + 1);
+        }
+        return;
+      }
+      if (discover && updated.responseBody != null) {
+        final mime = updated.mimeType ?? '';
+        final body = updated.responseBody!;
+        if (mime.contains('html') || body.trimLeft().startsWith('<')) {
+          await _discoverResources(body, entry.url, generation);
+        }
+      }
+    } on DioException catch (error) {
+      if (generation != controller.networkEpoch.value) return;
+      final response = error.response;
+      if (response != null) {
+        controller.upsertNetworkLog(_fromResponse(entry, response, started));
+        return;
+      }
+      controller.upsertNetworkLog(
+        entry.copyWith(
+          phase: NetworkPhase.failed,
+          durationMs: DateTime.now().difference(started).inMilliseconds,
+          error: error.message ?? 'Failed to load',
+        ),
+      );
+    } catch (error) {
+      if (generation != controller.networkEpoch.value) return;
+      controller.upsertNetworkLog(
+        entry.copyWith(
+          phase: NetworkPhase.failed,
+          durationMs: DateTime.now().difference(started).inMilliseconds,
+          error: '$error',
+        ),
+      );
+    }
+  }
+
+  void _followRedirect(
+    NetworkLogEntry from,
+    String location,
+    int generation,
+    int hops,
+  ) {
+    final base = Uri.tryParse(from.url);
+    if (base == null) return;
+    final next = resolveResourceUrl(location, base);
+    if (next == null) return;
+    final entry = NetworkLogEntry(
+      id: 'net-${_seq++}',
+      url: next.toString(),
+      method: 'GET',
+      kind: from.isMainFrame ? NetworkKind.doc : kindFromUrl(next.toString()),
+      isMainFrame: from.isMainFrame,
+      phase: NetworkPhase.pending,
+      startedAt: DateTime.now(),
+      query: _queryOf(next),
+      requestHeaders: const {},
+      responseHeaders: const {},
+      initiator: 'Redirect',
+    );
+    if (from.isMainFrame) _mainFrameUrl = entry.url;
+    controller.upsertNetworkLog(entry);
+    _capture(
+      entry,
+      generation,
+      discover: from.isMainFrame,
+      head: prefersHeadRequest(entry.url),
+      hops: hops,
+    );
+  }
+
+  Future<void> _discoverResources(
+    String html,
+    String pageUrl,
+    int generation,
+  ) async {
+    final base = Uri.tryParse(pageUrl);
+    if (base == null || generation != controller.networkEpoch.value) return;
+    final urls = extractResourceUrls(html, base);
+    final jobs = <Future<void> Function()>[];
+    for (final url in urls) {
+      if (url == pageUrl) continue;
+      final uri = Uri.tryParse(url);
+      if (uri == null) continue;
+      final entry = NetworkLogEntry(
+        id: 'net-${_seq++}',
+        url: url,
+        method: prefersHeadRequest(url) ? 'HEAD' : 'GET',
+        kind: kindFromUrl(url),
+        isMainFrame: false,
+        phase: NetworkPhase.pending,
+        startedAt: DateTime.now(),
+        query: _queryOf(uri),
+        requestHeaders: const {},
+        responseHeaders: const {},
+        initiator: 'Parser',
+      );
+      controller.upsertNetworkLog(entry);
+      jobs.add(
+        () => _capture(
+          entry,
+          generation,
+          discover: false,
+          head: prefersHeadRequest(entry.url),
+          hops: 0,
+        ),
+      );
+    }
+    await _runPool(jobs, 4);
+  }
+
+  NetworkLogEntry _fromResponse(
+    NetworkLogEntry entry,
+    Response<dynamic> response,
+    DateTime started,
+  ) {
+    final headers = _flatten(response.headers);
+    final mime = headers['content-type'];
+    final requestHeaders = <String, String>{};
+    response.requestOptions.headers.forEach((key, value) {
+      if (value != null) requestHeaders[key.toString()] = value.toString();
+    });
+    final omitBody = isBinaryMime(mime) || prefersHeadRequest(entry.url);
+    String? body;
+    var truncated = false;
+    if (!omitBody && response.data != null) {
+      final raw = _asText(response.data);
+      if (raw.length > kMaxStoredBodyChars) {
+        body = raw.substring(0, kMaxStoredBodyChars);
+        truncated = true;
+      } else {
+        body = raw;
+      }
+    }
+    final lengthHeader = int.tryParse(headers['content-length'] ?? '');
+    final size = lengthHeader ?? (body == null ? null : body.length);
+    final code = response.statusCode;
+    return entry.copyWith(
+      method: response.requestOptions.method,
+      kind: entry.isMainFrame
+          ? NetworkKind.doc
+          : kindFromUrl(entry.url, mime: mime),
+      phase: code == null ? NetworkPhase.failed : NetworkPhase.complete,
+      statusCode: code,
+      statusText: response.statusMessage,
+      mimeType: mime,
+      requestHeaders: requestHeaders,
+      responseHeaders: headers,
+      responseBody: body,
+      bodyTruncated: truncated,
+      bodyOmitted: omitBody,
+      sizeBytes: size,
+      durationMs: DateTime.now().difference(started).inMilliseconds,
+    );
+  }
+
+  String _asText(Object? data) {
+    if (data is String) return data;
+    if (data == null) return '';
+    try {
+      return jsonEncode(data);
+    } catch (_) {
+      return data.toString();
+    }
+  }
+
+  Options _acceptFor(NetworkLogEntry entry) {
+    final accept = entry.isMainFrame
+        ? 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        : '*/*';
+    return Options(
+      headers: {'Accept': accept},
+      responseType: ResponseType.plain,
+      followRedirects: false,
+      validateStatus: (code) => code != null && code < 600,
+    );
+  }
+
+  Map<String, String> _flatten(Headers headers) {
+    final out = <String, String>{};
+    headers.map.forEach((key, values) {
+      out[key] = values.join(', ');
+    });
+    return out;
+  }
+
+  Map<String, String> _queryOf(Uri uri) {
+    final out = <String, String>{};
+    uri.queryParameters.forEach((key, value) {
+      out[key] = value;
+    });
+    return out;
+  }
+
+  bool _isRedirect(int code) => code >= 300 && code < 400;
+
+  Future<void> _runPool(List<Future<void> Function()> jobs, int width) async {
+    if (jobs.isEmpty) return;
+    var cursor = 0;
+    Future<void> worker() async {
+      while (true) {
+        final index = cursor;
+        cursor++;
+        if (index >= jobs.length) return;
+        await jobs[index]();
+      }
+    }
+
+    final runners = <Future<void>>[];
+    final count = width < jobs.length ? width : jobs.length;
+    for (var i = 0; i < count; i++) {
+      runners.add(worker());
+    }
+    await Future.wait(runners);
+  }
+}
