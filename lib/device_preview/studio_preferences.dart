@@ -142,7 +142,10 @@ class StudioPreferences {
   /// Keeps only the newest snapshot when settings change in a burst, such as
   /// dragging a slider.
   void save(StudioPreferenceSnapshot snapshot) {
-    final generation = ++_generation;
+    // Prefix ++ on an instance field is compiled as a local assignment. The
+    // DartNative Go host rejects that with "undefined variable '_generation'".
+    final generation = _generation + 1;
+    _generation = generation;
     final encoded = jsonEncode(snapshot.toJson());
     _writes = _writes.then(
       (_) => _writeIfCurrent(generation, encoded),
