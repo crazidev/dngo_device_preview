@@ -30,6 +30,7 @@ class _WebPreviewSurfaceState extends State<WebPreviewSurface> {
   void initState() {
     super.initState();
     _network = NetworkMonitor(widget.controller);
+    _network.prepareForUserNavigation();
     _webController = WebViewController();
     _webController.setJavaScriptMode(JavaScriptMode.unrestricted);
     _webController.setNavigationDelegate(
@@ -82,8 +83,10 @@ class _WebPreviewSurfaceState extends State<WebPreviewSurface> {
     } else if (cmd == 'forward') {
       _webController.goForward();
     } else if (cmd == 'reload') {
+      _network.prepareForUserNavigation();
       _webController.reload();
     } else if (cmd == 'load' && targetUrl.isNotEmpty) {
+      _network.prepareForUserNavigation();
       _loadedUrl = targetUrl;
       final uri = Uri.tryParse(targetUrl);
       if (uri != null) {
