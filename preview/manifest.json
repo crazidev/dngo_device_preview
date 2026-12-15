@@ -11,11 +11,13 @@
   "astUrl": "guest.ast",
   "astPending": false,
   "astModuleFingerprints": {
-    "package:dn_device_preview/main.dart": "-7916dd31bc595007",
+    "package:dn_device_preview/main.dart": "-1fcece0963f03f68",
     "package:dn_device_preview/dartnative_plugin_registrant.dart": "6abcfac201ce0b64",
-    "package:dn_device_preview/device_preview/device_preview_state.dart": "26d27557eec29df2",
+    "package:dn_device_preview/device_preview/device_preview_state.dart": "-3b49e24b5b7ba0e",
     "package:dn_device_preview/devtools/network_format.dart": "766a47650315218b",
     "package:dn_device_preview/device_preview/device_spec.dart": "-6a4d9865a39b4192",
+    "package:dn_device_preview/device_preview/recent_url_preferences.dart": "3332e04941c21fbc",
+    "package:dn_device_preview/device_preview/studio_preferences.dart": "-30d717c853f9f3c4",
     "package:dn_device_preview/devtools/url_launcher_home.dart": "1e2d9d1e8e139a29",
     "package:dn_device_preview/demo_app/web_preview_surface.dart": "-2f79614a7f851be6",
     "package:dn_device_preview/device_preview/device_preview_scope.dart": "6763c756772b6359",
@@ -182,6 +184,7 @@
     "dartnative_ios": "^1.0.0",
     "dartnative_android": "^1.0.0",
     "dartnative_webview": "^1.0.0",
+    "dartnative_shared_preferences": "^1.1.1",
     "native_bottomsheet": "any"
   },
   "unsupportedPlugins": [],
@@ -191,10 +194,10 @@
   "serverComponents": {},
   "build": {
     "generatedBy": "dngo build preview",
-    "builtAt": "2026-12-15T13:50:29.426045Z",
+    "builtAt": "2026-12-15T14:01:38.269785Z",
     "dngoVersion": "0.1.0",
     "entryPoint": "package:dn_device_preview/main.dart",
-    "moduleCount": 18,
-    "byteSize": 420677
+    "moduleCount": 20,
+    "byteSize": 445355
   }
 }

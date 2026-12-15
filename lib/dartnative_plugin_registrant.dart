@@ -14,6 +14,7 @@ import 'dart:io' show Platform;
 import 'package:dartnative/dartnative.dart';
 import 'package:dartnative_android/dartnative_android.dart';
 import 'package:dartnative_ios/dartnative_ios.dart';
+import 'package:dartnative_shared_preferences/dartnative_shared_preferences.dart';
 import 'package:dartnative_webview/dartnative_webview.dart';
 import 'package:native_bottomsheet/native_bottomsheet.dart';
 
@@ -35,6 +36,9 @@ abstract final class DartNativePluginRegistrant {
     );
     try {
       WebViewFFIBindings.loadSymbols();
+    } catch (_) {}
+    try {
+      PrefsBindings.loadSymbols();
     } catch (_) {}
     try {
       BottomSheetFFIBindings.loadSymbols();
