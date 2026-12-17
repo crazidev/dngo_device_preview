@@ -307,17 +307,75 @@ String statusLabel(NetworkLogEntry entry) {
   return 'ERR';
 }
 
-/// Pulls stylesheet, script, image, and preload URLs out of an HTML document.
+/// A request declared by a page or by a script it loads.
+class ScriptRequest {
+  const ScriptRequest(this.url, {this.method = 'GET'});
+
+  final String url;
+  final String method;
+}
+
+/// True when a main-frame navigation should replace the log.
+///
+/// Redirects and the web view's second callback for the same load arrive
+/// before the document has finished. Those keep the log, so script and fetch
+/// rows discovered from the HTML are not wiped. A later navigation to a
+/// different document replaces it, matching Chrome with preserve-log off.
+bool shouldReplaceNetworkLog({
+  required bool preserveLog,
+  required bool isMainFrame,
+  required bool pageSettled,
+  required bool sameDocument,
+}) {
+  if (preserveLog || !isMainFrame || !pageSettled || sameDocument) {
+    return false;
+  }
+  return true;
+}
+
+/// Same document, ignoring the query string Next.js uses for RSC payloads.
+bool sameDocumentUrl(String a, String b) {
+  final left = Uri.tryParse(a);
+  final right = Uri.tryParse(b);
+  if (left == null || right == null) return a == b;
+  return left.scheme == right.scheme &&
+      left.host == right.host &&
+      left.port == right.port &&
+      _normalizedPath(left) == _normalizedPath(right);
+}
+
+String _normalizedPath(Uri uri) {
+  final path = uri.path;
+  if (path.length > 1 && path.endsWith('/')) {
+    return path.substring(0, path.length - 1);
+  }
+  return path.isEmpty ? '/' : path;
+}
+
+/// Pulls stylesheet, script, image, preload, and declared fetch URLs out of
+/// an HTML document.
 ///
 /// Styles and scripts are returned first so the log fills the way Chrome's
-/// parser-initiated requests do, then images, capped at [limit].
-List<String> extractResourceUrls(String html, Uri base, {int limit = 40}) {
+/// parser-initiated requests do, then images and fetch URLs, capped at [limit].
+List<String> extractResourceUrls(String html, Uri base, {int limit = 100}) {
   final tagRe = RegExp(
     '<(script|img|source|iframe|video|audio|link|embed)\\b([^>]*)>',
     caseSensitive: false,
   );
   final found = <_FoundUrl>[];
   final seen = <String>{};
+  void add(String? raw, int priority) {
+    if (raw == null || raw.isEmpty || raw.contains(r'${')) return;
+    if (raw.endsWith('/') && raw.contains('.')) {
+      raw = raw.substring(0, raw.length - 1);
+    }
+    final abs = resolveResourceUrl(raw, base);
+    if (abs == null || !_worthRequesting(abs)) return;
+    final url = abs.toString();
+    if (!seen.add(url)) return;
+    found.add(_FoundUrl(url, priority));
+  }
+
   for (final match in tagRe.allMatches(html)) {
     final tag = (match.group(1) ?? '').toLowerCase();
     final attrs = _attributes(match.group(2) ?? '');
@@ -326,16 +384,60 @@ List<String> extractResourceUrls(String html, Uri base, {int limit = 40}) {
     if (tag == 'link' && !_linkWorthLogging(attrs['rel'], attrs['as'])) {
       continue;
     }
-    final abs = resolveResourceUrl(raw, base);
-    if (abs == null) continue;
-    final url = abs.toString();
-    if (!seen.add(url)) continue;
-    found.add(_FoundUrl(url, _priority(tag, attrs['rel'], attrs['as'])));
+    add(raw, _priority(tag, attrs['rel'], attrs['as']));
     if (found.length > limit * 3) break;
+  }
+  for (final match in _embeddedUrlPattern.allMatches(html)) {
+    final raw = match.group(1);
+    if (raw == null) continue;
+    add(raw, raw.contains('/api/') ? 1 : _priorityFromPath(raw));
+    if (found.length > limit * 4) break;
   }
   found.sort((a, b) => a.priority.compareTo(b.priority));
   return found.take(limit).map((e) => e.url).toList();
 }
+
+/// `fetch("...")` targets in a script, including the method when it is written
+/// next to the call.
+List<ScriptRequest> extractScriptRequests(
+  String source,
+  Uri base, {
+  int limit = 40,
+}) {
+  final found = <ScriptRequest>[];
+  final seen = <String>{};
+  for (final match in _fetchCallPattern.allMatches(source)) {
+    final raw = match.group(1);
+    if (raw == null || raw.isEmpty || raw.contains(r'${')) continue;
+    final abs = resolveResourceUrl(raw, base);
+    if (abs == null || !_worthRequesting(abs)) continue;
+    final url = abs.toString();
+    if (!seen.add(url)) continue;
+    final tail = (match.group(2) ?? '').toLowerCase();
+    final method = tail.contains('post')
+        ? 'POST'
+        : tail.contains('put')
+            ? 'PUT'
+            : tail.contains('patch')
+                ? 'PATCH'
+                : tail.contains('delete')
+                    ? 'DELETE'
+                    : 'GET';
+    found.add(ScriptRequest(url, method: method));
+    if (found.length >= limit) break;
+  }
+  return found;
+}
+
+final RegExp _embeddedUrlPattern = RegExp(
+  '''['"]((?:https?:)?//[^'"\\s<>\\\\]+|/(?:_next|api|icons|svgs|assets)/[^'"\\s<>\\\\]+)['"]''',
+  caseSensitive: false,
+);
+
+final RegExp _fetchCallPattern = RegExp(
+  '''fetch\\(\\s*['"]([^'"\\s]+)['"]([^)]{0,120})''',
+  caseSensitive: false,
+);
 
 Uri? resolveResourceUrl(String raw, Uri base) {
   final trimmed = raw.trim();
@@ -375,6 +477,35 @@ int _priority(String tag, String? rel, String? asType) {
   if (asLower == 'font' || tag == 'link') return 1;
   if (tag == 'img' || tag == 'source' || asLower == 'image') return 2;
   return 3;
+}
+
+int _priorityFromPath(String raw) {
+  final path = raw.toLowerCase();
+  if (path.contains('.js') || path.contains('.css') || path.contains('.mjs')) {
+    return 0;
+  }
+  if (path.contains('.woff') || path.contains('.ttf')) return 1;
+  if (path.contains('.png') ||
+      path.contains('.svg') ||
+      path.contains('.jpg') ||
+      path.contains('.webp') ||
+      path.contains('.ico')) {
+    return 2;
+  }
+  return 1;
+}
+
+bool _worthRequesting(Uri uri) {
+  if (uri.host.isEmpty) return true;
+  final host = uri.host.toLowerCase();
+  if (host == 'www.w3.org' || host.endsWith('.w3.org')) return false;
+  if (host == 'react.dev' ||
+      host.endsWith('.react.dev') ||
+      host.endsWith('nextjs.org') ||
+      host == 'base-ui.com') {
+    return false;
+  }
+  return true;
 }
 
 bool _linkWorthLogging(String? rel, String? asType) {

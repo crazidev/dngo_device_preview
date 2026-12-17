@@ -14,14 +14,16 @@
     "package:dn_device_preview/main.dart": "-1fcece0963f03f68",
     "package:dn_device_preview/dartnative_plugin_registrant.dart": "6abcfac201ce0b64",
     "package:dn_device_preview/device_preview/device_preview_state.dart": "-3b49e24b5b7ba0e",
-    "package:dn_device_preview/devtools/network_format.dart": "766a47650315218b",
+    "package:dn_device_preview/devtools/network_format.dart": "-40b7feac392b88a5",
     "package:dn_device_preview/device_preview/device_spec.dart": "-6a4d9865a39b4192",
     "package:dn_device_preview/device_preview/recent_url_preferences.dart": "3332e04941c21fbc",
     "package:dn_device_preview/device_preview/studio_preferences.dart": "31967c516cd36482",
     "package:dn_device_preview/devtools/url_launcher_home.dart": "1e2d9d1e8e139a29",
-    "package:dn_device_preview/demo_app/web_preview_surface.dart": "-2f79614a7f851be6",
+    "package:dn_device_preview/demo_app/web_preview_surface.dart": "11fc0ed6334b9147",
     "package:dn_device_preview/device_preview/device_preview_scope.dart": "6763c756772b6359",
-    "package:dn_device_preview/devtools/network_monitor.dart": "-308602ae0c66b244",
+    "package:dn_device_preview/devtools/network_monitor.dart": "-1e252b47a4cc195c",
+    "package:dn_device_preview/devtools/js_network_probe.dart": "-41adda9f9948edba",
+    "package:dn_device_preview/devtools/network_proxy.dart": "-4daca469165a1617",
     "package:dn_device_preview/devtools/devtools_shell.dart": "355e50c58b196264",
     "package:dn_device_preview/demo_app/preview_demo_app.dart": "-68a709a04f5d7d53",
     "package:dn_device_preview/device_preview/device_frame.dart": "178bd3083c8c5fdd",
@@ -194,10 +196,10 @@
   "serverComponents": {},
   "build": {
     "generatedBy": "dngo build preview",
-    "builtAt": "2026-12-15T14:24:21.325877Z",
+    "builtAt": "2026-12-15T18:30:12.667683Z",
     "dngoVersion": "0.1.0",
     "entryPoint": "package:dn_device_preview/main.dart",
-    "moduleCount": 20,
-    "byteSize": 445479
+    "moduleCount": 22,
+    "byteSize": 514997
   }
 }

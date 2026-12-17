@@ -87,6 +87,73 @@ void main() {
     expect(formatDuration(1500), '1.50 s');
   });
 
+  test('keeps redirects and records fetches declared by a Next page', () {
+    const html = '''
+      <html><head>
+        <link rel="stylesheet" href="/_next/static/app.css">
+        <script src="/_next/static/app.js"></script>
+        <script>self.__next_f.push([1,"/_next/static/chunk.js"])</script>
+        <script>fetch("/api/neural-context",{method:"POST"})</script>
+        <img src="/icons/icon.png">
+        <a href="/about">skip</a>
+      </head></html>
+    ''';
+    final urls = extractResourceUrls(
+      html,
+      Uri.parse('https://qanoroo-app.vercel.app/decisions/new'),
+    );
+    expect(
+        urls, contains('https://qanoroo-app.vercel.app/_next/static/app.js'));
+    expect(
+        urls, contains('https://qanoroo-app.vercel.app/_next/static/app.css'));
+    expect(
+      urls,
+      contains('https://qanoroo-app.vercel.app/_next/static/chunk.js'),
+    );
+    expect(urls, contains('https://qanoroo-app.vercel.app/api/neural-context'));
+    expect(urls, contains('https://qanoroo-app.vercel.app/icons/icon.png'));
+    expect(urls.where((url) => url.endsWith('/about')), isEmpty);
+
+    final requests = extractScriptRequests(
+      'fetch("/api/neural-context",{method:"POST"})',
+      Uri.parse('https://qanoroo-app.vercel.app/'),
+    );
+    expect(requests, hasLength(1));
+    expect(requests.single.method, 'POST');
+    expect(
+      requests.single.url,
+      'https://qanoroo-app.vercel.app/api/neural-context',
+    );
+  });
+
+  test('a redirect does not replace the log before the page finishes', () {
+    expect(
+      shouldReplaceNetworkLog(
+        preserveLog: false,
+        isMainFrame: true,
+        pageSettled: false,
+        sameDocument: false,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldReplaceNetworkLog(
+        preserveLog: false,
+        isMainFrame: true,
+        pageSettled: true,
+        sameDocument: false,
+      ),
+      isTrue,
+    );
+    expect(
+      sameDocumentUrl(
+        'https://qanoroo-app.vercel.app/decisions/new',
+        'https://qanoroo-app.vercel.app/decisions/new?_rsc=abc',
+      ),
+      isTrue,
+    );
+  });
+
   test('query parameters are kept on the log entry', () {
     final uri = Uri.parse('https://api.example.com/search?q=phone&page=2');
     final entry = NetworkLogEntry(
